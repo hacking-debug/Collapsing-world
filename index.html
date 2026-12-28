@@ -1,738 +1,772 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stalemate 2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORLD DOMINATION | Game Rules</title>
 
 <style>
+:root {
+    --bg: #10151d;
+    --panel: #192331;
+    --panel2: #202e3e;
+    --accent: #c49b55;
+    --text: #e8e8e8;
+    --muted: #9da9b7;
+    --border: #344354;
+}
+
+* { box-sizing: border-box; }
+
 body {
-  margin:0;
-  padding:1rem;
-  background:#14202b;
-  color:#eee;
-  font-family:sans-serif;
-  text-align:center;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
 }
 
-svg {
-  width:100%;
-  max-width:1200px;
-  background:#1f3a4d;
-  border:2px solid #526b7b;
-  border-radius:5px;
+header {
+    padding: 55px 20px;
+    text-align: center;
+    background: linear-gradient(135deg, #172333, #29394c);
+    border-bottom: 3px solid var(--accent);
 }
 
-text {
-  fill:#fff;
-  font-size:10px;
-  text-anchor:middle;
-  pointer-events:none;
-  paint-order:stroke;
-  stroke:#17232c;
-  stroke-width:2px;
-  stroke-linejoin:round;
+header h1 {
+    margin: 0;
+    font-size: 42px;
+    letter-spacing: 5px;
 }
 
-.territory {
-  cursor:pointer;
-  stroke:#17232c;
-  stroke-width:.7;
-  stroke-linejoin:round;
+header p {
+    color: var(--muted);
+    letter-spacing: 2px;
 }
 
-.territory:hover {
-  filter:brightness(1.3);
-  stroke:#fff;
-  stroke-width:1.5;
+nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #131c27;
+    border-bottom: 1px solid var(--border);
+    padding: 12px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
 }
 
-.selected {
-  stroke:#fff;
-  stroke-width:2.5;
+nav a {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
 }
 
-button, select {
-  margin:3px;
-  padding:7px;
+nav a:hover { color: var(--accent); }
+
+main {
+    max-width: 1100px;
+    margin: auto;
+    padding: 30px 20px;
+}
+
+section {
+    margin-bottom: 45px;
+    scroll-margin-top: 80px;
+}
+
+h2 {
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    font-size: 25px;
+}
+
+h3 {
+    color: #d6b77e;
+    margin-top: 25px;
+}
+
+.card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin: 14px 0;
+}
+
+.card h3 { margin-top: 0; }
+
+.tag {
+    display: inline-block;
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    background: var(--panel);
+}
+
+th, td {
+    border: 1px solid var(--border);
+    padding: 12px;
+    text-align: left;
+}
+
+th {
+    background: var(--panel2);
+    color: var(--accent);
+}
+
+tr:hover { background: #253447; }
+
+ul, ol { padding-left: 23px; }
+
+li { margin: 7px 0; }
+
+strong { color: #e5c78e; }
+
+.note {
+    background: #302b20;
+    border-left: 4px solid var(--accent);
+    padding: 15px;
+    margin: 20px 0;
+}
+
+.search {
+    width: 100%;
+    padding: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: white;
+    font-size: 15px;
+    margin: 15px 0;
+}
+
+details {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    margin: 10px 0;
+    padding: 15px;
+}
+
+summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: bold;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    padding: 30px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+}
+
+button {
+    background: var(--accent);
+    border: none;
+    padding: 10px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+@media(max-width:650px) {
+    header h1 { font-size: 28px; }
+    nav { gap: 10px; }
+    nav a { font-size: 11px; }
+    th, td { padding: 8px; font-size: 13px; }
 }
 </style>
-
-<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 </head>
 
 <body>
 
-<h2>Stalemate 2026</h2>
-<div id="setup"></div>
-<p id="info">Loading world map...</p>
+<header>
+    <h1>WORLD DOMINATION</h1>
+    <p>THE WAR OF IDEOLOGIES</p>
+    <p>OFFICIAL GAME RULEBOOK</p>
+</header>
 
-<svg id="map" viewBox="0 0 1000 550"></svg>
+<nav>
+    <a href="#objective">Objective</a>
+    <a href="#setup">Setup</a>
+    <a href="#ideologies">Ideologies</a>
+    <a href="#industry">Industry</a>
+    <a href="#agency">Agency</a>
+    <a href="#army">Army</a>
+    <a href="#airforce">Airforce</a>
+    <a href="#navy">Navy</a>
+    <a href="#phases">Phases</a>
+    <a href="#secrets">Secret Paths</a>
+</nav>
 
-<div id="actions"></div>
-<p id="log"></p>
+<main>
+
+<section id="objective">
+<h2>01 — Objective</h2>
+<div class="card">
+    <h3>Control the World.</h3>
+    Your objective is to expand your territory, develop your industry, build your military, form alliances and defeat your opponents.
+</div>
+</section>
+
+<section id="setup">
+<h2>02 — Game Setup</h2>
+
+<p>Each player chooses one nation. Each nation has its own available ideologies and special abilities.</p>
+
+<div class="card">
+<h3>Playable Nations</h3>
+<ul>
+<li>United States</li>
+<li>Russia</li>
+<li>China</li>
+<li>France</li>
+<li>United Kingdom</li>
+<li>Germany</li>
+<li>Japan</li>
+</ul>
+</div>
+
+<p>After choosing a nation, each player selects one of its available ideologies.</p>
+
+<div class="note">
+<strong>Important:</strong> Every ideology has different bonuses and disadvantages. Choose carefully because your ideology determines your strategy.
+</div>
+</section>
+
+<section id="ideologies">
+<h2>03 — National Ideologies</h2>
+
+<input class="search" id="search" placeholder="Search nations and ideologies..." oninput="filterCards()">
+
+<div class="card searchable">
+<h3>UNITED STATES</h3>
+
+<h4>Capitalism</h4>
+<p>Maximum factories in a state: +1.</p>
+<p>All divisions: -1 attack.</p>
+
+<h4>Republicanism</h4>
+<p>All divisions: +1 attack, but only when fighting monarchies.</p>
+
+<h4>Fascism</h4>
+<p>All divisions: +1 attack.</p>
+<p>You can only form alliances with fascist nations.</p>
+
+<h4>Communism</h4>
+<p>Maximum factories in a state: +1.</p>
+</div>
+
+<div class="card searchable">
+<h3>UNITED KINGDOM</h3>
+
+<h4>Democracy</h4>
+<p>Maximum factories in a state: +1.</p>
+
+<h4>Imperialism</h4>
+<p>All divisions: +1 attack and +1 defense.</p>
+
+<h4>Communism</h4>
+<p>You start with 1 production.</p>
+
+<h4>Fascism</h4>
+<p>All navy and airforce units: +1 attack.</p>
+</div>
+
+<div class="card searchable">
+<h3>GERMANY</h3>
+
+<h4>Nazism</h4>
+<p>All divisions: +2 attack.</p>
+<p>You cannot form alliances with anyone.</p>
+
+<h4>Conservatism</h4>
+<p>You start with 1 production.</p>
+<p>You can have a maximum of 4 agents.</p>
+
+<h4>Communism</h4>
+<p>During the foreign phase, you do not need to place a division to claim an unoccupied territory. You only need to win the conflict if there are defending troops.</p>
+
+<h4>Monarchism</h4>
+<p>All divisions: +1 attack and +1 defense.</p>
+<p>If a neighboring territory has no troops, you may discard one of your divisions at any point in the game to claim that territory.</p>
+</div>
+
+<div class="card searchable">
+<h3>FRANCE</h3>
+
+<h4>Democracy</h4>
+<p>If another player is democratic, you can force them to ally with you.</p>
+
+<h4>Fascism</h4>
+<p>You can have a maximum of 4 agents.</p>
+<p>All divisions: +1 attack and +1 defense.</p>
+
+<h4>Socialism</h4>
+<p>You start with 1 production.</p>
+<p>Maximum factories in a state: +1.</p>
+
+<h4>Monarchism</h4>
+<p>All divisions: +1 attack and +1 defense.</p>
+<p>You start with 1 production.</p>
+</div>
+
+<div class="card searchable">
+<h3>RUSSIA</h3>
+
+<h4>Putinism</h4>
+<p>Maximum factories in a state: +1.</p>
+<p>All divisions: +1 attack.</p>
+
+<h4>Communism</h4>
+<p>Maximum factories in a state: +1.</p>
+<p>Your army statistics are halved.</p>
+<p>When you queue 1 division, you receive 2 divisions.</p>
+
+<h4>Fascism</h4>
+<p>All divisions: +1 attack and +1 defense.</p>
+<p>If you are at war with the United States, you can discard 1 division to claim Alaska.</p>
+
+<h4>Monarchism</h4>
+<p>All divisions: +1 attack and +1 defense.</p>
+<p>You start allied with Britain and Germany.</p>
+</div>
+
+<div class="card searchable">
+<h3>CHINA</h3>
+
+<h4>Xiism</h4>
+<p>All divisions: +1 attack and +1 defense.</p>
+<p>Maximum factories in a state: +2.</p>
+
+<h4>Nationalism</h4>
+<p>You become Taiwan.</p>
+<p>Your army statistics are halved.</p>
+<p>When you queue 1 division, you receive 2 divisions.</p>
+
+<h4>New Left</h4>
+<p>All divisions: +1 defense.</p>
+<p>You start with 1 production.</p>
+
+<h4>Monarchism</h4>
+<p>All divisions: +1 attack and +1 defense.</p>
+<p>You can proclaim the Qing Dynasty.</p>
+
+<p>To proclaim the Qing Dynasty, you must control:</p>
+<ul>
+<li>Mongolia</li>
+<li>North Korea</li>
+<li>South Korea</li>
+<li>Vladivostok</li>
+<li>Tannu Tuva</li>
+</ul>
+
+<p>After proclaiming the Qing Dynasty, all divisions receive another +1 attack and +1 defense.</p>
+</div>
+
+<div class="card searchable">
+<h3>JAPAN</h3>
+
+<h4>Dai Nippon Teikoku</h4>
+<p>All divisions receive +1 attack, +1 defense and +1 HP.</p>
+<p>All navy units receive the same bonuses.</p>
+
+<h4>Feudalism</h4>
+<p>All divisions: +1 attack and +1 defense.</p>
+<p>Maximum factories in a state: +1.</p>
+
+<h4>Democracy</h4>
+<p>If France is not democratic, you can force democratic nations to join your alliance.</p>
+<p>You can puppet nations that are already your allies.</p>
+<p>You receive half of their industry bonuses.</p>
+<p>You can only puppet one allied nation per turn.</p>
+
+<h4>Trotskyism</h4>
+<p>When fighting monarchist, imperialist or communist nations, all divisions receive +2 attack and +2 defense.</p>
+</div>
+
+</section>
+
+<section id="industry">
+<h2>04 — Industry</h2>
+
+<p>Industry allows you to build civilian factories, military factories and production capacity.</p>
+
+<div class="card">
+<h3>Building Factories</h3>
+
+<p>You can build either civilian or military factories.</p>
+
+<ul>
+<li>1 military factory supplies 1 unit.</li>
+<li>Building anything takes 3 turns by default.</li>
+<li>1 civilian factory reduces construction time to 2 turns.</li>
+<li>2 civilian factories reduce construction time to 1 turn.</li>
+<li>3 civilian factories make construction instant.</li>
+</ul>
+
+<p>You can build a maximum of 3 factories at a time.</p>
+</div>
+
+<div class="card">
+<h3>Production Levels</h3>
+
+<table>
+<tr><th>Production Level</th><th>Civilian Factories Required</th><th>Units Supplied per Military Factory</th></tr>
+<tr><td>Level 1</td><td>3</td><td>2</td></tr>
+<tr><td>Level 2</td><td>6</td><td>3</td></tr>
+<tr><td>Level 3</td><td>9</td><td>4</td></tr>
+</table>
+
+<p>Instead of using civilian factories for construction, you can assign them to production.</p>
+
+<p>The maximum number of factories you can build in a state is 10, excluding ideology bonuses.</p>
+</div>
+</section>
+
+<section id="agency">
+<h2>05 — Intelligence Agency</h2>
+
+<p>Every player starts with 1 agent.</p>
+
+<div class="card">
+<h3>Getting More Agents</h3>
+<p>You can have a maximum of 3 agents normally.</p>
+<p>Each additional agent costs 1 civilian factory.</p>
+</div>
+
+<div class="card">
+<h3>Agent Operations</h3>
+
+<h4>1. Infiltration</h4>
+<p>Place an agent in an enemy nation. One quarter of that nation's army statistics become useless against you.</p>
+
+<h4>2. Telegram</h4>
+<p>You can send a telegram to an ally.</p>
+<p>The telegram must identify a mutual enemy. One quarter of that enemy's army bonuses become useless against your ally.</p>
+
+<h4>3. Counterintelligence</h4>
+<p>Use an agent to counter enemy spies operating in your country.</p>
+<p>If an enemy has an agent in your country and you assign an agent to counterintelligence, the enemy's spy does not disable one quarter of your army bonuses.</p>
+
+<div class="note">
+<strong>Agent limitation:</strong> Each agent can perform only one operation at a time.
+</div>
+</div>
+</section>
+
+<section id="army">
+<h2>06 — Army</h2>
+
+<p>You can queue a specific number of divisions based on your production.</p>
+
+<p>For example, if you have 4 production, you can queue 4 infantry divisions.</p>
+
+<table>
+<tr>
+<th>Division</th>
+<th>Production Cost</th>
+<th>HP</th>
+<th>Attack</th>
+<th>Defense</th>
+</tr>
+<tr><td>Infantry</td><td>1</td><td>10</td><td>5</td><td>5</td></tr>
+<tr><td>Motorized</td><td>2</td><td>15</td><td>10</td><td>10</td></tr>
+<tr><td>Mechanized</td><td>2</td><td>20</td><td>15</td><td>15</td></tr>
+<tr><td>Tanks</td><td>4</td><td>25</td><td>20</td><td>20</td></tr>
+</table>
+</section>
+
+<section id="airforce">
+<h2>07 — Airforce</h2>
+
+<p>The airforce works similarly to the army, but uses aircraft instead of land divisions.</p>
+
+<table>
+<tr>
+<th>Aircraft</th>
+<th>Production Cost</th>
+<th>HP</th>
+<th>Attack</th>
+<th>Defense</th>
+</tr>
+<tr><td>Fighter</td><td>1</td><td>10</td><td>5</td><td>5</td></tr>
+<tr><td>Bomber</td><td>2</td><td>15</td><td>10</td><td>10</td></tr>
+<tr><td>Transport Aircraft</td><td>1</td><td>—</td><td>—</td><td>—</td></tr>
+</table>
+
+<div class="card">
+<h3>Transport Aircraft</h3>
+<ul>
+<li>Can carry 1 division.</li>
+<li>Can perform a paradrop only if you have air superiority.</li>
+</ul>
+</div>
+</section>
+
+<section id="navy">
+<h2>08 — Navy</h2>
+
+<p>Naval units are used to establish naval superiority and transport troops across the sea.</p>
+
+<table>
+<tr>
+<th>Naval Unit</th>
+<th>Production Cost</th>
+<th>HP</th>
+<th>Attack</th>
+<th>Defense</th>
+</tr>
+<tr><td>Convoy</td><td>1</td><td>10</td><td>0</td><td>1</td></tr>
+<tr><td>Destroyer</td><td>1 (2 units)</td><td>5</td><td>3</td><td>2</td></tr>
+<tr><td>Light Cruiser</td><td>1</td><td>10</td><td>5</td><td>5</td></tr>
+<tr><td>Heavy Cruiser</td><td>2</td><td>15</td><td>10</td><td>10</td></tr>
+<tr><td>Aircraft Carrier</td><td>2</td><td>15</td><td>0</td><td>5</td></tr>
+<tr><td>Battleship</td><td>3</td><td>—</td><td>—</td><td>—</td></tr>
+</table>
+
+<div class="card">
+<h3>Convoys</h3>
+<ul>
+<li>A convoy can transport 1 division.</li>
+<li>A naval invasion takes 1 turn.</li>
+<li>You must have naval superiority to perform a naval invasion.</li>
+<li>If a convoy is sunk while carrying a division, the division is also destroyed.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Aircraft Carriers</h3>
+<ul>
+<li>Can transport aircraft instead of divisions.</li>
+<li>Can carry only 1 aircraft.</li>
+</ul>
+</div>
+</section>
+
+<section id="phases">
+<h2>09 — Game Phases</h2>
+
+<p>Players take turns in clockwise order. The starting player is decided before the game begins.</p>
+
+<div class="card">
+<h3>Phase 1 — Buildup Phase</h3>
+<p>Queue all the factories you want to construct.</p>
+<p>You can also assign civilian factories to production.</p>
+</div>
+
+<div class="card">
+<h3>Phase 2 — Agency Phase</h3>
+<p>Purchase additional agents and assign your agents to operations.</p>
+</div>
+
+<div class="card">
+<h3>Phase 3 — Diplomatic Phase</h3>
+<p>Players can:</p>
+<ul>
+<li>Form alliances.</li>
+<li>Declare war.</li>
+<li>Negotiate agreements.</li>
+<li>Communicate and cooperate with allies.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Phase 4 — Purchase Phase</h3>
+<p>Purchase military units, including army divisions, aircraft and naval units.</p>
+<p>All purchased units will be received at the end of the turn.</p>
+</div>
+
+<div class="card">
+<h3>Phase 5 — Foreign Phase</h3>
+<p>Expand into territories that have no military presence.</p>
+<p>You can also enter territories defended by military units, but the conflict will be resolved during the conflict phase.</p>
+<p>You cannot expand into another player's territory unless you are at war with them.</p>
+</div>
+
+<div class="card">
+<h3>Phase 6 — Conflict Phase</h3>
+<p>Resolve all conflicts initiated during the foreign phase.</p>
+
+<ol>
+<li>Select the divisions you want to use to attack.</li>
+<li>Calculate the attack and defense statistics.</li>
+<li>Apply damage to the defending divisions.</li>
+<li>Continue fighting until one side wins or the divisions are destroyed.</li>
+</ol>
+
+<p>A division dies when its HP reaches 0.</p>
+
+<h4>Combat Example</h4>
+<p>An attacker has 5 attack. The defender has 3 defense and 5 HP.</p>
+<p>The defender blocks 3 damage, so it loses 2 HP.</p>
+
+<p>Air, land and naval combat are resolved separately. Units from one category cannot intervene in another category's combat.</p>
+
+<p>If you win a conflict, you must place 1 division in the territory to claim it as conquered.</p>
+</div>
+
+<div class="card">
+<h3>Phase 7 — Deployment Phase</h3>
+<p>All queued units are deployed.</p>
+<p>You can choose where to deploy your new units.</p>
+</div>
+
+<div class="note">
+<strong>Strategic Bombing:</strong> If you have air superiority in an enemy region and have a bomber there at the end of the turn, you can destroy 1 factory in that region of your choice.
+</div>
+</section>
+
+<section id="secrets">
+<h2>10 — Secret Paths</h2>
+
+<p>Secret paths are special events that unlock unique governments, units and bonuses.</p>
+
+<details>
+<summary>SECRET PATH 01 — China: AI Government</summary>
+
+<h3>Requirements</h3>
+<ul>
+<li>Play as China.</li>
+<li>Choose the New Left ideology.</li>
+</ul>
+
+<h3>How to Unlock</h3>
+<ol>
+<li>Complete the focus called "Assisted Governance".</li>
+<li>This unlocks a decision to obtain a new government.</li>
+<li>Accept the decision.</li>
+<li>AI comes to power.</li>
+</ol>
+
+<h3>Rewards</h3>
+<ul>
+<li>Unlock the Robot division.</li>
+<li>Receive 1 free production.</li>
+</ul>
+
+<table>
+<tr><th>Unit</th><th>Cost</th><th>HP</th><th>Attack</th><th>Defense</th></tr>
+<tr><td>Robot</td><td>1</td><td>20</td><td>15</td><td>15</td></tr>
+</table>
+</details>
+
+<details>
+<summary>SECRET PATH 02 — France: Napoleon</summary>
+
+<h3>Requirements</h3>
+<ul>
+<li>Play as France.</li>
+<li>Choose Monarchism.</li>
+<li>Conquer the following territories:</li>
+</ul>
+
+<ul>
+<li>Benelux</li>
+<li>Germany</li>
+<li>Spain</li>
+<li>Italy</li>
+<li>Austria</li>
+<li>Poland</li>
+</ul>
+
+<h3>Reward</h3>
+<p>You unlock a decision to establish a new monarch.</p>
+<p>Accepting makes France Napoleonic.</p>
+
+<p>All divisions, naval units and aircraft receive:</p>
+<ul>
+<li>+2 attack</li>
+<li>+2 defense</li>
+<li>+2 HP</li>
+</ul>
+</details>
+
+<details>
+<summary>SECRET PATH 03 — Russia: Wojtek's Polish Republic</summary>
+
+<h3>Requirements</h3>
+<ul>
+<li>Play as Russia.</li>
+<li>Choose Monarchism.</li>
+<li>Invade Poland and the Baltic states to obtain Lithuania.</li>
+</ul>
+
+<h3>Event</h3>
+<p>An event appears announcing that a bear has been found by some Poles.</p>
+
+<p>You have two choices:</p>
+
+<h4>Choice 1 — Release the Bear</h4>
+<p>Release the bear into the wild. Nothing happens.</p>
+
+<h4>Choice 2 — Recruit the Bear</h4>
+<p>Poland becomes independent and unites with Lithuania.</p>
+<p>You begin playing as Wojtek's Polish Republic.</p>
+
+<h3>Rewards</h3>
+<ul>
+<li>All divisions receive +3 attack.</li>
+<li>All divisions receive +3 defense.</li>
+<li>All divisions receive +3 HP.</li>
+<li>Unlock the Bear division.</li>
+</ul>
+
+<table>
+<tr><th>Unit</th><th>Cost</th><th>HP</th><th>Attack</th><th>Defense</th></tr>
+<tr><td>Bear</td><td>1</td><td>25</td><td>20</td><td>20</td></tr>
+</table>
+</details>
+</section>
+
+<section>
+<h2>11 — Important Rules</h2>
+<div class="card">
+<ul>
+<li>Players must follow the seven game phases in order.</li>
+<li>Ideology bonuses apply according to the selected ideology.</li>
+<li>Agents can only perform one operation at a time.</li>
+<li>Army, airforce and navy combat are separate.</li>
+<li>Naval invasions require naval superiority.</li>
+<li>Paradrops require air superiority.</li>
+<li>Newly purchased units are deployed during the deployment phase.</li>
+<li>Secret paths require their listed conditions to be fulfilled.</li>
+</ul>
+</div>
+</section>
+
+</main>
+
+<footer>
+WORLD DOMINATION — THE WAR OF IDEOLOGIES<br>
+OFFICIAL RULEBOOK
+</footer>
 
 <script>
+function filterCards() {
+    const query = document.getElementById("search").value.toLowerCase();
+    const cards = document.querySelectorAll(".searchable");
 
-// IDEOLOGIES
-
-const NATIONS = {
- USA:[
-  ["Capitalism",-1,0,0,1,0],
-  ["Republicanism",0,0,0,0,0],
-  ["Fascism",1,0,0,0,0],
-  ["Communism",0,0,0,1,0]
- ],
- UK:[
-  ["Democratic",0,0,0,1,0],
-  ["Imperialism",1,1,0,0,0],
-  ["Communism",0,0,0,0,1],
-  ["Fascism",0,0,0,0,0]
- ],
- Germany:[
-  ["Nazism",2,0,0,0,0],
-  ["Conservatism",0,0,0,0,1],
-  ["Communism",0,0,0,0,0],
-  ["Monarchism",1,1,0,0,0]
- ],
- France:[
-  ["Democratic",0,0,0,0,0],
-  ["Fascism",1,1,0,0,0],
-  ["Socialist",0,0,0,1,1],
-  ["Monarchist",1,1,0,0,1]
- ],
- Russia:[
-  ["Putinist",1,0,0,1,0],
-  ["Communist",0,0,0,1,0],
-  ["Fascist",1,1,0,0,0],
-  ["Monarchist",1,1,0,0,0]
- ],
- China:[
-  ["Xi'ist",1,1,0,2,0],
-  ["Nationalist",0,0,0,0,0],
-  ["New Left",0,1,0,0,1],
-  ["Monarchist",1,1,0,0,0]
- ],
- Japan:[
-  ["Dai Nippon",1,1,1,0,0],
-  ["Feudalism",1,1,0,1,0],
-  ["Democratic",0,0,0,0,0],
-  ["Trotskyism",0,0,0,0,0]
- ]
-};
-
-const UNITS = {
- Infantry:[1,10,5,5],
- Motorized:[2,15,10,10],
- Mechanized:[2,20,15,15],
- Tank:[4,25,20,20]
-};
-
-// WORLD TERRITORIES
-
-const MAP = {
- USA:{n:"Canada Mexico Caribbean CentralAmerica"},
- Canada:{n:"USA Greenland"},
- Greenland:{n:"Canada"},
- Mexico:{n:"USA CentralAmerica Caribbean"},
- CentralAmerica:{n:"Mexico Caribbean SouthAmerica"},
- Caribbean:{n:"USA Mexico CentralAmerica SouthAmerica"},
- SouthAmerica:{n:"CentralAmerica Caribbean WestAfrica"},
-
- UK:{n:"WesternEurope Scandinavia"},
- France:{n:"WesternEurope Germany NorthAfrica"},
- Germany:{n:"France WesternEurope EasternEurope Scandinavia"},
- WesternEurope:{n:"UK France Germany NorthAfrica"},
- EasternEurope:{n:"Germany Russia MiddleEast"},
- Scandinavia:{n:"UK Germany Russia"},
-
- Russia:{n:"Scandinavia EasternEurope CentralAsia China"},
- NorthAfrica:{n:"WesternEurope France WestAfrica CentralAfrica MiddleEast"},
- WestAfrica:{n:"NorthAfrica CentralAfrica SouthAmerica"},
- CentralAfrica:{n:"NorthAfrica WestAfrica SouthernAfrica"},
- SouthernAfrica:{n:"CentralAfrica"},
-
- MiddleEast:{n:"NorthAfrica EasternEurope Russia CentralAsia SouthAsia"},
- CentralAsia:{n:"Russia MiddleEast China SouthAsia"},
- SouthAsia:{n:"MiddleEast CentralAsia China SoutheastAsia"},
- China:{n:"Russia CentralAsia SouthAsia SoutheastAsia Korea"},
- SoutheastAsia:{n:"China SouthAsia Australia Oceania"},
- Korea:{n:"China Japan"},
- Japan:{n:"Korea China"},
- Australia:{n:"SoutheastAsia Oceania"},
- Oceania:{n:"Australia SoutheastAsia"},
- Antarctica:{n:"SouthernAfrica Australia"}
-};
-
-const COLORS = {
- USA:"#2f6fd6",
- UK:"#8e44ad",
- Germany:"#555",
- France:"#16a085",
- Russia:"#c0392b",
- China:"#d4ac0d",
- Japan:"#e67e22"
-};
-
-const PHASES = ["Build","Diplomacy","Purchase","Invasion","Deploy"];
-
-let P,T,p,ph,sel,wars,allies,projects,over;
-let WORLD = {};
-let worldReady = false;
-
-const $ = id => document.getElementById(id);
-const key = (a,b) => [a,b].sort().join("|");
-const me = () => P[p];
-const near = t => MAP[t].n.split(" ");
-const owned = n => Object.values(T).filter(t=>t.o===n);
-
-// SETUP SCREEN
-
-$("setup").innerHTML = Object.keys(NATIONS).map(n =>
- `<label>${n} <select id="s${n}">
- <option value="">Not playing</option>
- ${NATIONS[n].map((x,i)=>`<option value="${i}">${x[0]}</option>`).join("")}
- </select></label>`
-).join("") + `<button onclick="start()">Start game</button>`;
-
-// ASSIGN COUNTRIES TO REGIONS
-
-function getRegion(name,lon,lat) {
-
- if (name==="United States of America") return "USA";
- if (name==="Canada") return "Canada";
- if (name==="Greenland") return "Greenland";
- if (name==="Mexico") return "Mexico";
- if (name==="United Kingdom") return "UK";
- if (name==="France") return "France";
- if (name==="Germany") return "Germany";
- if (name==="Russian Federation") return "Russia";
- if (name==="China") return "China";
- if (name==="Japan") return "Japan";
- if (name==="Australia") return "Australia";
-
- if (lat < -60) return "Antarctica";
-
- // Americas
- if (lon < -30 && lat < -5) return "SouthAmerica";
- if (lon < -50 && lat >= 8 && lat <= 30) return "Caribbean";
- if (lon < -60 && lat > -5 && lat < 25) return "CentralAmerica";
- if (lon < -30 && lat >= -5) return "Caribbean";
-
- // Europe
- if (lon >= -12 && lon < 45 && lat > 35) {
-  if (lat > 55 && lon < 35) return "Scandinavia";
-  if (lon > 25) return "EasternEurope";
-  return "WesternEurope";
- }
-
- // Africa
- if (lon >= -20 && lon < 40 && lat >= 15) return "NorthAfrica";
- if (lon >= -20 && lon < 15 && lat >= -5) return "WestAfrica";
- if (lon >= 10 && lon < 40 && lat >= -15 && lat < 15) return "CentralAfrica";
- if (lon >= 10 && lon < 40 && lat < -15) return "SouthernAfrica";
-
- // Middle East and Asia
- if (lon >= 35 && lon < 65 && lat >= 12 && lat <= 42) return "MiddleEast";
- if (lon >= 45 && lon < 100 && lat > 35) return "CentralAsia";
- if (lon >= 60 && lon < 100 && lat >= 5 && lat <= 35) return "SouthAsia";
- if (lon >= 100 && lon < 150 && lat > 20) return "China";
- if (lon >= 90 && lon < 140 && lat >= -12 && lat <= 25) return "SoutheastAsia";
-
- // Oceania
- if (lon >= 110 && lat < -10) return "Australia";
- if (lon >= 140 || (lon >= 110 && lat >= -10)) return "Oceania";
-
- // Fallbacks
- if (lon < -30) return "SouthAmerica";
- if (lon < 45) return "WesternEurope";
- if (lon < 90) return "CentralAsia";
- return "Oceania";
+    cards.forEach(card => {
+        card.style.display = card.innerText.toLowerCase().includes(query)
+            ? "block"
+            : "none";
+    });
 }
-
-// LOAD REAL WORLD MAP
-
-async function loadWorldMap() {
-
- try {
-
-  const response = await fetch(
-   "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"
-  );
-
-  if (!response.ok) throw new Error("Map download failed");
-
-  const topology = await response.json();
-
-  const countries = topojson.feature(
-   topology,
-   topology.objects.countries
-  ).features;
-
-  const projection = d3.geoNaturalEarth1()
-   .fitExtent([[10,10],[990,540]],{type:"Sphere"});
-
-  const path = d3.geoPath(projection);
-
-  const grouped = {};
-
-  for (const country of countries) {
-
-   const [lon,lat] = d3.geoCentroid(country);
-   const name = country.properties.name || "";
-   const region = getRegion(name,lon,lat);
-
-   if (!grouped[region]) grouped[region] = [];
-
-   grouped[region].push(country);
-  }
-
-  for (const region in grouped) {
-
-   const merged = topojson.merge(
-    topology,
-    grouped[region].map(country =>
-     topology.objects.countries.geometries.find(
-      g => String(g.id)===String(country.id)
-     )
-    ).filter(Boolean)
-   );
-
-   WORLD[region] = {
-    d:path(merged),
-    center:path.centroid(merged)
-   };
-  }
-
-  worldReady = true;
-
-  if (P) draw();
-
-  $("info").textContent = "World map loaded.";
-
- } catch(error) {
-
-  $("log").textContent =
-   "Could not load the world map. Check your internet connection and refresh.";
-
-  console.error(error);
- }
-}
-
-loadWorldMap();
-
-// START GAME
-
-function start() {
-
- P = Object.keys(NATIONS)
-  .filter(n=>$("s"+n).value!=="")
-  .map(n=>({
-   n,
-   i:NATIONS[n][$("s"+n).value],
-   level:0,
-   spent:0,
-   queue:[]
-  }));
-
- if (P.length<2) return alert("Pick at least 2 nations.");
-
- T = {};
-
- for (const name in MAP) {
-
-  const player = P.find(x=>x.n===name);
-
-  T[name] = {
-   o:NATIONS[name]?name:null,
-   civ:player?3:0,
-   mil:player?2:0,
-   u:[]
-  };
-
-  if (NATIONS[name]) {
-   for (let k=0;k<(player?3:2);k++) {
-    T[name].u.push(unit("Infantry",player));
-   }
-  }
- }
-
- wars = new Set();
- allies = new Set();
- projects = [];
-
- const uk = P.find(x=>x.n==="UK");
- const de = P.find(x=>x.n==="Germany");
- const ru = P.find(x=>x.n==="Russia");
-
- if (ru && ru.i[0]==="Monarchist") {
-  [uk,de].forEach(x=>{
-   if (x && x.i[0]!=="Nazism") allies.add(key("Russia",x.n));
-  });
- }
-
- p=0;
- ph=0;
- sel=null;
- over=false;
-
- $("setup").hidden=true;
- $("log").textContent="The frozen war awakens.";
-
- draw();
-}
-
-const halved = pl => pl &&
- ((pl.n==="Russia" && pl.i[0]==="Communist") ||
- pl.i[0]==="Nationalist");
-
-function unit(type,pl) {
- const hp=(UNITS[type][1]+(pl?pl.i[3]:0))/(halved(pl)?2:1);
- return {type,hp,moved:false};
-}
-
-function stat(u,side,enemy,k) {
-
- const pl=P.find(x=>x.n===side);
- const foe=P.find(x=>x.n===enemy);
-
- let v=UNITS[u.type][k];
-
- if (!pl) return v;
-
- v+=pl.i[k-1];
-
- const f=foe?foe.i[0]:"";
-
- if (k===2 && pl.i[0]==="Republicanism" && /Monarch/.test(f)) v++;
- if (pl.i[0]==="Trotskyism" && /Monarch|Imperial|Communis/.test(f)) v+=2;
-
- return halved(pl)?v/2:v;
-}
-
-const capacity = () =>
- owned(me().n).reduce((s,t)=>s+t.mil,0)*(1+me().level)+me().i[5];
-
-const freeCivs = () =>
- owned(me().n).reduce((s,t)=>s+t.civ,0)-me().level*3-
- projects.filter(x=>x.n===me().n).reduce((s,x)=>s+x.help,0);
-
-// BUILD
-
-function build(kind) {
-
- const t=T[sel],help=Number($("help").value);
-
- if (!t || t.o!==me().n) return say("Pick one of your territories.");
-
- const planned=projects.filter(x=>x.t===sel).length;
-
- if (t.civ+t.mil+planned>=10+me().i[4]) return say("This state is full.");
- if (help>freeCivs()) return say("Not enough free civilian factories.");
-
- if (help===3) t[kind]++;
- else projects.push({n:me().n,t:sel,kind,help,turns:3-help});
-
- say(help===3?"Built instantly.":"Construction started.");
- draw();
-}
-
-function raise() {
- if (me().level>=3 || freeCivs()<3)
-  return say("You need 3 free civilian factories.");
-
- me().level++;
- draw();
-}
-
-// BUY UNITS
-
-function buy(type) {
-
- const cost=UNITS[type][0];
-
- if (me().spent+cost>capacity()) return say("Not enough production.");
-
- me().spent+=cost;
-
- for (let k=0;k<(halved(me())?2:1);k++)
-  me().queue.push(type);
-
- draw();
-}
-
-// DIPLOMACY
-
-function ally(n) {
-
- const other=P.find(x=>x.n===n),a=me();
-
- if (a.i[0]==="Nazism" || other.i[0]==="Nazism")
-  return say("Nazism cannot ally.");
-
- if ((a.n==="USA" && a.i[0]==="Fascism" && !/Fasc/.test(other.i[0])) ||
-     (n==="USA" && other.i[0]==="Fascism" && !/Fasc/.test(a.i[0])))
-  return say("Fascist USA only allies fascists.");
-
- const noDemFrance=!P.some(x=>x.n==="France" && x.i[0]==="Democratic");
-
- const forced=other.i[0]==="Democratic" && a.i[0]==="Democratic" &&
-  (a.n==="France" || (a.n==="Japan" && noDemFrance));
-
- if (!forced && !confirm(n+", do you accept an alliance with "+a.n+"?"))
-  return;
-
- allies.add(key(a.n,n));
- wars.delete(key(a.n,n));
-
- say("Alliance signed.");
- draw();
-}
-
-function war(n) {
- allies.delete(key(me().n,n));
- wars.add(key(me().n,n));
- say("War declared on "+n+"!");
- draw();
-}
-
-// CLICK TERRITORIES
-
-function click(name) {
-
- if (over) return;
-
- const t=T[name],from=sel && T[sel];
-
- if (PHASES[ph]==="Deploy" && t.o===me().n && me().queue.length) {
-
-  t.u.push(unit(me().queue.shift(),me()));
-
- } else if (
-  PHASES[ph]==="Invasion" &&
-  from &&
-  from.o===me().n &&
-  t.o!==me().n &&
-  near(sel).includes(name)
- ) {
-
-  attack(from,t);
-
- } else if (
-  PHASES[ph]==="Invasion" &&
-  from &&
-  from.o===me().n &&
-  t.o===me().n &&
-  near(sel).includes(name)
- ) {
-
-  t.u.push(...from.u.filter(u=>!u.moved).map(u=>({...u,moved:true})));
-  from.u=from.u.filter(u=>u.moved);
- }
-
- sel=name;
- draw();
-}
-
-// COMBAT
-
-function attack(from,to) {
-
- const n=me().n,enemy=to.o;
-
- if (P.some(x=>x.n===enemy) && !wars.has(key(n,enemy)))
-  return say("Declare war first.");
-
- let army=from.u.filter(u=>!u.moved);
-
- if (!army.length) return say("No units ready.");
-
- const fought=to.u.length;
-
- const power=(list,side,foe,k)=>
-  list.reduce((s,u)=>s+stat(u,side,foe,k),0);
-
- const hit=(list,dmg)=>{
-  while (dmg>0 && list.length) {
-   const d=Math.min(dmg,list[0].hp);
-   list[0].hp-=d;
-   dmg-=d;
-   if (list[0].hp<=0) list.shift();
-  }
- };
-
- while (army.length && to.u.length) {
-
-  const toDef=Math.max(2,power(army,n,enemy,2)-power(to.u,enemy,n,3));
-  const toAtk=Math.max(2,power(to.u,enemy,n,2)-power(army,n,enemy,3));
-
-  hit(to.u,toDef);
-  hit(army,toAtk);
- }
-
- from.u=from.u.filter(u=>u.moved);
-
- if (!to.u.length && army.length) {
-
-  to.o=n;
-
-  projects=projects.filter(x=>T[x.t]!==to);
-
-  if (!(me().i[0]==="Communism" && n==="Germany" && !fought))
-   to.u=army.map(u=>({...u,moved:true}));
-  else
-   from.u.push(...army);
-
-  say("Territory conquered!");
-
-  if (Object.values(T).every(x=>x.o===n || allies.has(key(n,x.o)))) {
-   over=true;
-   say("The world belongs to "+n+"!");
-  }
-
- } else {
-
-  from.u.push(...army.map(u=>({...u,moved:true})));
-  say("The attack failed.");
- }
-}
-
-// NEXT TURN
-
-function next() {
-
- if (over) return;
-
- if (PHASES[ph]==="Deploy" && me().queue.length && owned(me().n).length)
-  return say("Deploy all your units first.");
-
- sel=null;
-
- do {
-
-  p++;
-
-  if (p===P.length) {
-   p=0;
-   ph=(ph+1)%PHASES.length;
-   if (ph===0) newRound();
-  }
-
- } while (!owned(me().n).length);
-
- say("Pass the screen to "+me().n+".");
- draw();
-}
-
-function newRound() {
-
- projects.forEach(x=>{
-  if (--x.turns===0) T[x.t][x.kind]++;
- });
-
- projects=projects.filter(x=>x.turns>0);
-
- P.forEach(x=>{
-  x.spent=0;
-  x.queue=[];
- });
-
- Object.values(T).forEach(t=>
-  t.u.forEach(u=>u.moved=false)
- );
-}
-
-const say=m=>$("log").textContent=m;
-const btn=(label,call)=>`<button onclick="${call}">${label}</button>`;
-
-// DRAW MAP AND GAME
-
-function draw() {
-
- if (!worldReady) {
-  $("info").textContent="Loading world map...";
-  return;
- }
-
- let s="";
-
- // Draw territory shapes
-
- for (const a in MAP) {
-
-  const t=T[a];
-  const shape=WORLD[a];
-
-  if (!shape) continue;
-
-  s+=`
-   <path
-    class="territory ${a===sel?"selected":""}"
-    d="${shape.d}"
-    fill="${COLORS[t.o]||"#7f8c8d"}"
-    onclick="click_('${a}')"
-   />
-  `;
- }
-
- // Draw labels
-
- for (const a in MAP) {
-
-  const t=T[a];
-  const shape=WORLD[a];
-
-  if (!shape) continue;
-
-  const [x,y]=shape.center;
-
-  if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-
-  s+=`
-   <text x="${x}" y="${y-4}" font-weight="bold">${a}</text>
-   <text x="${x}" y="${y+10}">${t.u.length} units</text>
-  `;
- }
-
- $("map").innerHTML=s;
-
- const t=sel && T[sel];
-
- $("info").textContent=
-  `${me().n} (${me().i[0]}) | ${PHASES[ph]} phase | Production ${capacity()-me().spent} | Free civs ${freeCivs()} | Queued ${me().queue.join(", ")||"none"}`+
-  (t?` | ${sel}: ${t.o||"empty"}, ${t.civ} civ, ${t.mil} mil, ${t.u.map(u=>u.type).join(", ")||"no units"}`:"");
-
- let a="";
-
- if (ph===0)
-  a=`Helper civs <select id="help">
-   <option>0</option>
-   <option>1</option>
-   <option>2</option>
-   <option>3</option>
-  </select>`+
-  btn("Build civilian","build('civ')")+
-  btn("Build military","build('mil')")+
-  btn("Production level up","raise()");
-
- if (ph===1)
-  a=P.filter(x=>x!==me()).map(x=>
-   btn("Ally "+x.n,`ally('${x.n}')`)+
-   btn("War on "+x.n,`war('${x.n}')`)
-  ).join("");
-
- if (ph===2)
-  a=Object.keys(UNITS).map(u=>
-   btn(u+" ("+UNITS[u][0]+")",`buy('${u}')`)
-  ).join("");
-
- $("actions").innerHTML=a+btn("Done","next()");
-}
-
-const click_=name=>click(name);
-
 </script>
+
 </body>
 </html>
