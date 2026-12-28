@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stalemate 2026</title>
+<style>
+  body { margin:0; padding:1rem; background:#14202b; color:#eee; font-family:sans-serif; text-align:center; }
+  svg { width:100%; max-width:900px; background:#1f3a4d; }
+  text { fill:#fff; font-size:12px; text-anchor:middle; pointer-events:none; }
+  button, select { margin:3px; padding:7px; }
+</style>
+</head>
+<body>
+<h2>Stalemate 2026</h2>
+<div id="setup"></div>
+<p id="info"></p>
+<svg id="map" viewBox="0 0 820 380"></svg>
+<div id="actions"></div>
+<p id="log"></p>
+
+<script>
+// ideology: [name, attack, defense, hp, extraMaxFactories, extraProduction]
+const NATIONS = {
+ USA:[["Capitalism",-1,0,0,1,0],["Republicanism",0,0,0,0,0],["Fascism",1,0,0,0,0],["Communism",0,0,0,1,0]],
+ UK:[["Democratic",0,0,0,1,0],["Imperialism",1,1,0,0,0],["Communism",0,0,0,0,1],["Fascism",0,0,0,0,0]],
+ Germany:[["Nazism",2,0,0,0,0],["Conservatism",0,0,0,0,1],["Communism",0,0,0,0,0],["Monarchism",1,1,0,0,0]],
+ France:[["Democratic",0,0,0,0,0],["Fascism",1,1,0,0,0],["Socialist",0,0,0,1,1],["Monarchist",1,1,0,0,1]],
+ Russia:[["Putinist",1,0,0,1,0],["Communist",0,0,0,1,0],["Fascist",1,1,0,0,0],["Monarchist",1,1,0,0,0]],
+ China:[["Xi'ist",1,1,0,2,0],["Nationalist",0,0,0,0,0],["New Left",0,1,0,0,1],["Monarchist",1,1,0,0,0]],
+ Japan:[["Dai Nippon",1,1,1,0,0],["Feudalism",1,1,0,1,0],["Democratic",0,0,0,0,0],["Trotskyism",0,0,0,0,0]]
+};
+const UNITS = {Infantry:[1,10,5,5], Motorized:[2,15,10,10], Mechanized:[2,20,15,15], Tank:[4,25,20,20]};
+// name: [x, y, neighbours]
+const MAP = {
+ USA:[80,140,"Canada Mexico Japan"], Canada:[100,50,"USA UK"], Mexico:[80,260,"USA Africa"],
+ UK:[270,60,"Canada France Germany"], France:[280,160,"UK Germany Africa"],
+ Germany:[370,110,"UK France Poland"], Poland:[450,100,"Germany Russia MidEast"],
+ Africa:[330,280,"Mexico France MidEast"], Russia:[550,50,"Poland Mongolia MidEast"],
+ MidEast:[450,220,"Poland Africa Russia India"], India:[560,270,"MidEast China"],
+ Mongolia:[640,100,"Russia China Korea"], China:[640,210,"India Mongolia Korea"],
+ Korea:[720,140,"Mongolia China Japan"], Japan:[780,220,"Korea USA"]
+};
+const COLORS = {USA:"#2f6fd6",UK:"#8e44ad",Germany:"#555",France:"#16a085",Russia:"#c0392b",China:"#d4ac0d",Japan:"#e67e22"};
+const PHASES = ["Build","Diplomacy","Purchase","Invasion","Deploy"];
+let P, T, p, ph, sel, wars, allies, projects, over;
+const $ = id => document.getElementById(id);
+const key = (a,b) => [a,b].sort().join("|");
+const me = () => P[p];
+const near = t => MAP[t][2].split(" ");
+const owned = n => Object.values(T).filter(t => t.o === n);
+
+$("setup").innerHTML = Object.keys(NATIONS).map(n => `<label>${n} <select id="s${n}">
+ <option value="">Not playing</option>${NATIONS[n].map((x,i)=>`<option value="${i}">${x[0]}</option>`).join("")}
+ </select></label>`).join("") + `<button onclick="start()">Start game</button>`;
+
+function start() {
+  P = Object.keys(NATIONS).filter(n => $("s"+n).value !== "")
+    .map(n => ({n, i:NATIONS[n][$("s"+n).value], level:0, spent:0, queue:[]}));
+  if (P.length < 2) return alert("Pick at least 2 nations.");
+  T = {};
+  for (const name in MAP) {
+    const player = P.find(x => x.n === name);
+    T[name] = {o: NATIONS[name] ? name : null, civ: player?3:0, mil: player?2:0, u:[]};
+    if (NATIONS[name]) for (let k=0; k<(player?3:2); k++) T[name].u.push(unit("Infantry", player));
+  }
+  wars = new Set(); allies = new Set(); projects = [];
+  const uk = P.find(x=>x.n==="UK"), de = P.find(x=>x.n==="Germany"), ru = P.find(x=>x.n==="Russia");
+  if (ru && ru.i[0]==="Monarchist") [uk,de].forEach(x => { if (x && x.i[0]!=="Nazism") allies.add(key("Russia",x.n)); });
+  p = 0; ph = 0; sel = null; over = false;
+  $("setup").hidden = true; $("log").textContent = "The frozen war awakens.";
+  draw();
+}
+
+const halved = pl => pl && ((pl.n==="Russia" && pl.i[0]==="Communist") || pl.i[0]==="Nationalist");
+function unit(type, pl) {
+  const hp = (UNITS[type][1] + (pl ? pl.i[3] : 0)) / (halved(pl) ? 2 : 1);
+  return {type, hp, moved:false};
+}
+function stat(u, side, enemy, k) { // k: 2 attack, 3 defense
+  const pl = P.find(x=>x.n===side), foe = P.find(x=>x.n===enemy);
+  let v = UNITS[u.type][k];
+  if (!pl) return v;
+  v += pl.i[k-1];
+  const f = foe ? foe.i[0] : "";
+  if (k===2 && pl.i[0]==="Republicanism" && /Monarch/.test(f)) v++;
+  if (pl.i[0]==="Trotskyism" && /Monarch|Imperial|Communis/.test(f)) v += 2;
+  return halved(pl) ? v/2 : v;
+}
+const capacity = () => owned(me().n).reduce((s,t)=>s+t.mil,0) * (1+me().level) + me().i[5];
+const freeCivs = () => owned(me().n).reduce((s,t)=>s+t.civ,0) - me().level*3
+  - projects.filter(x=>x.n===me().n).reduce((s,x)=>s+x.help,0);
+
+function build(kind) {
+  const t = T[sel], help = Number($("help").value);
+  if (!t || t.o!==me().n) return say("Pick one of your territories.");
+  const planned = projects.filter(x=>x.t===sel).length;
+  if (t.civ+t.mil+planned >= 10+me().i[4]) return say("This state is full.");
+  if (help > freeCivs()) return say("Not enough free civilian factories.");
+  if (help===3) t[kind]++; else projects.push({n:me().n, t:sel, kind, help, turns:3-help});
+  say(help===3 ? "Built instantly." : "Construction started."); draw();
+}
+function raise() {
+  if (me().level>=3 || freeCivs()<3) return say("You need 3 free civilian factories.");
+  me().level++; draw();
+}
+function buy(type) {
+  const cost = UNITS[type][0];
+  if (me().spent+cost > capacity()) return say("Not enough production.");
+  me().spent += cost;
+  for (let k=0; k<(halved(me())?2:1); k++) me().queue.push(type);
+  draw();
+}
+function ally(n) {
+  const other = P.find(x=>x.n===n), a = me();
+  if (a.i[0]==="Nazism" || other.i[0]==="Nazism") return say("Nazism cannot ally.");
+  if ((a.n==="USA" && a.i[0]==="Fascism" && !/Fasc/.test(other.i[0])) ||
+      (n==="USA" && other.i[0]==="Fascism" && !/Fasc/.test(a.i[0]))) return say("Fascist USA only allies fascists.");
+  const noDemFrance = !P.some(x=>x.n==="France" && x.i[0]==="Democratic");
+  const forced = other.i[0]==="Democratic" && a.i[0]==="Democratic" && (a.n==="France" || (a.n==="Japan" && noDemFrance));
+  if (!forced && !confirm(n+", do you accept an alliance with "+a.n+"?")) return;
+  allies.add(key(a.n,n)); wars.delete(key(a.n,n)); say("Alliance signed."); draw();
+}
+function war(n) { allies.delete(key(me().n,n)); wars.add(key(me().n,n)); say("War declared on "+n+"!"); draw(); }
+
+function click(name) {
+  if (over) return;
+  const t = T[name], from = sel && T[sel];
+  if (PHASES[ph]==="Deploy" && t.o===me().n && me().queue.length) {
+    t.u.push(unit(me().queue.shift(), me()));
+  } else if (PHASES[ph]==="Invasion" && from && from.o===me().n && t.o!==me().n && near(sel).includes(name)) {
+    attack(from, t);
+  } else if (PHASES[ph]==="Invasion" && from && from.o===me().n && t.o===me().n && near(sel).includes(name)) {
+    t.u.push(...from.u.filter(u=>!u.moved).map(u=>({...u, moved:true})));
+    from.u = from.u.filter(u=>u.moved);
+  }
+  sel = name; draw();
+}
+function attack(from, to) {
+  const n = me().n, enemy = to.o;
+  if (P.some(x=>x.n===enemy) && !wars.has(key(n,enemy))) return say("Declare war first.");
+  let army = from.u.filter(u=>!u.moved);
+  if (!army.length) return say("No units ready.");
+  const fought = to.u.length;
+  const power = (list, side, foe, k) => list.reduce((s,u)=>s+stat(u,side,foe,k),0);
+  const hit = (list, dmg) => { while (dmg>0 && list.length) { const d = Math.min(dmg, list[0].hp);
+    list[0].hp -= d; dmg -= d; if (list[0].hp<=0) list.shift(); } };
+  while (army.length && to.u.length) {
+    const toDef = Math.max(2, power(army,n,enemy,2) - power(to.u,enemy,n,3));
+    const toAtk = Math.max(2, power(to.u,enemy,n,2) - power(army,n,enemy,3));
+    hit(to.u, toDef); hit(army, toAtk);
+  }
+  from.u = from.u.filter(u=>u.moved);
+  if (!to.u.length && army.length) {
+    to.o = n;
+    projects = projects.filter(x=>T[x.t]!==to);
+    if (!(me().i[0]==="Communism" && n==="Germany" && !fought)) to.u = army.map(u=>({...u, moved:true}));
+    else from.u.push(...army);
+    say("Territory conquered!");
+    if (Object.values(T).every(x => x.o===n || allies.has(key(n,x.o)))) { over = true; say("The world belongs to "+n+"!"); }
+  } else { from.u.push(...army.map(u=>({...u, moved:true}))); say("The attack failed."); }
+}
+
+function next() {
+  if (over) return;
+  if (PHASES[ph]==="Deploy" && me().queue.length && owned(me().n).length) return say("Deploy all your units first.");
+  sel = null;
+  do {
+    p++;
+    if (p===P.length) { p = 0; ph = (ph+1)%PHASES.length; if (ph===0) newRound(); }
+  } while (!owned(me().n).length);
+  say("Pass the screen to "+me().n+"."); draw();
+}
+function newRound() {
+  projects.forEach(x => { if (--x.turns===0) T[x.t][x.kind]++; });
+  projects = projects.filter(x=>x.turns>0);
+  P.forEach(x => { x.spent = 0; x.queue = []; });
+  Object.values(T).forEach(t => t.u.forEach(u => u.moved = false));
+}
+const say = m => $("log").textContent = m;
+const btn = (label, call) => `<button onclick="${call}">${label}</button>`;
+
+function draw() {
+  let s = "";
+  for (const a in MAP) near(a).forEach(b => s += `<line x1="${MAP[a][0]}" y1="${MAP[a][1]}" x2="${MAP[b][0]}" y2="${MAP[b][1]}" stroke="#678"/>`);
+  for (const a in MAP) { const [x,y] = MAP[a], t = T[a];
+    s += `<circle cx="${x}" cy="${y}" r="24" fill="${COLORS[t.o]||"#7f8c8d"}" stroke="${a===sel?"#fff":"#000"}" stroke-width="4" onclick="click_('${a}')"/>
+    <text x="${x}" y="${y+5}">${t.u.length}</text><text x="${x}" y="${y+40}">${a}</text>`; }
+  $("map").innerHTML = s;
+  const t = sel && T[sel];
+  $("info").textContent = `${me().n} (${me().i[0]}) | ${PHASES[ph]} phase | Production ${capacity()-me().spent} | Free civs ${freeCivs()} | Queued ${me().queue.join(", ")||"none"}` +
+    (t ? ` | ${sel}: ${t.o||"empty"}, ${t.civ} civ, ${t.mil} mil, ${t.u.map(u=>u.type).join(", ")||"no units"}` : "");
+  let a = "";
+  if (ph===0) a = `Helper civs <select id="help"><option>0</option><option>1</option><option>2</option><option>3</option></select>` +
+    btn("Build civilian","build('civ')") + btn("Build military","build('mil')") + btn("Production level up","raise()");
+  if (ph===1) a = P.filter(x=>x!==me()).map(x => btn("Ally "+x.n,`ally('${x.n}')`) + btn("War on "+x.n,`war('${x.n}')`)).join("");
+  if (ph===2) a = Object.keys(UNITS).map(u => btn(u+" ("+UNITS[u][0]+")",`buy('${u}')`)).join("");
+  $("actions").innerHTML = a + btn("Done","next()");
+}
+const click_ = name => click(name);
+</script>
+</body>
+</html>
